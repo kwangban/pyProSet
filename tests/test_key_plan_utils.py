@@ -12,6 +12,7 @@ from key_plan_utils import (
     natural_sort_key,
     build_param_entries,
     plan_regions,
+    find_name,
     rank_by_frequency,
     project_to_view,
     merge_bounds,
@@ -223,6 +224,28 @@ class TestPlanRegions:
     def test_accepts_generator(self):
         plan = plan_regions((n for n in ["AREA A"]), iter([]))
         assert plan.to_create == ["AREA A"]
+
+
+class TestFindName:
+    TYPES = ["Solid Black", "Keyplan Area", "Diagonal Up"]
+
+    def test_exact_match(self):
+        assert find_name(self.TYPES, "Keyplan Area") == 1
+
+    def test_case_insensitive(self):
+        assert find_name(self.TYPES, "KEYPLAN AREA") == 1
+
+    def test_trims_spaces(self):
+        assert find_name(["  Keyplan Area "], "Keyplan Area") == 0
+
+    def test_no_match_returns_none(self):
+        assert find_name(self.TYPES, "Key Plan Area") is None
+
+    def test_empty_list(self):
+        assert find_name([], "Keyplan Area") is None
+
+    def test_first_match_wins(self):
+        assert find_name(["keyplan area", "Keyplan Area"], "Keyplan Area") == 0
 
 
 class TestRankByFrequency:

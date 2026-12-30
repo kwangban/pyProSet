@@ -223,6 +223,9 @@ Pure logic lives in `lib/key_plan_utils.py`, tested by `tests/test_key_plan_util
   Parameters already bound to a region are skipped. Unbound regions in the active
   view are deleted **only after a Yes/No prompt** (keep this prompt).
 - **Binding**: `fm.AssociateElementParameterToFamilyParameter(vis_param, family_param)`.
+- **Region type**: use the filled region type named `REGION_TYPE_NAME` ("Keyplan Area",
+  matched with `find_name()`), as it is. If it is missing, ask the user to pick one of
+  the family's filled region types. Never create or modify a type.
 - **Labels**: `derive_label()` strips a leading `PREFIXES` word plus separators.
   Text notes are never bound to a parameter (they always show).
 - **Placement**: view-plane coordinates (u = `RightDirection`, v = `UpDirection`).

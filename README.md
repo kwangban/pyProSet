@@ -132,7 +132,7 @@ Tools for standardizing key plan families and type naming.
 
 > Open the key plan `.rfa`, activate the 2D view to draw in, then click.
 > Every Yes/No instance parameter (`AREA A`, `AREA B`, …) gets its own
-> 2 9/16" × 1/4" solid filled region, with its visibility bound to that
+> 2 9/16" × 1/4" filled region, with its visibility bound to that
 > parameter and the area name centered in it.
 
 1. A checklist lists every Yes/No instance parameter as `parameter → label`
@@ -145,9 +145,11 @@ Tools for standardizing key plan families and type naming.
    after a Yes/No confirmation.
 4. New regions are placed in columns to the **left** of the existing view
    content, in natural-sort order (A … Z, AA … and A.1, A.2 … A.10).
-5. Labels use the existing text notes' type (the user picks if there are
+5. Regions use the family's **Keyplan Area** filled region type. If it is
+   missing, the user picks one of the family's filled region types.
+6. Labels use the existing text notes' type (the user picks if there are
    several) and always show (not bound to a parameter).
-6. One transaction, so one **Ctrl+Z** undoes everything. A report lists
+7. One transaction, so one **Ctrl+Z** undoes everything. A report lists
    created, skipped, deleted and failed items.
 
 See [`docs/KeyPlanAreaRegions_design.md`](docs/KeyPlanAreaRegions_design.md)

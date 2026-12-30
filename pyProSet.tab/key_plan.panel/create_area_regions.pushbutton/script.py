@@ -12,7 +12,8 @@ Workflow
 4. Compare against existing filled regions:
    - a region bound to a selected parameter -> that parameter is done
    - an unbound region in the active view  -> delete candidate (user confirms)
-5. Pick the solid filled region type and the text type.
+5. Use the "Keyplan Area" filled region type (user picks one if it is
+   missing) and pick the text type.
 6. Place the new regions in a block LEFT of the existing view content.
 7. One transaction: delete confirmed elements, then for each parameter
    create region -> bind its Visible property -> add a centered label.
@@ -24,7 +25,7 @@ See docs/KeyPlanAreaRegions_design.md for the full design.
 """
 
 __title__ = "Area\nRegions"
-__doc__ = ("Create a 2 9/16\" x 1/4\" solid filled region for every Yes/No "
+__doc__ = ("Create a 2 9/16\" x 1/4\" \"Keyplan Area\" filled region for every Yes/No "
            "instance parameter, bind its visibility to that parameter, and "
            "label it with the area name.")
 
@@ -42,7 +43,7 @@ GAP_IN           = 0.125    # space between neighbouring regions
 CLEARANCE_IN     = 0.5      # space between the block and existing content
 ROWS_PER_COLUMN  = 14       # regions per column before wrapping left-to-right
 PREFIXES         = kpu.DEFAULT_PREFIXES   # ("AREA", "SECTOR", "ZONE", "KP", "KEY PLAN")
-SOLID_TYPE_NAME  = "Key Plan Solid"       # used only if no solid type exists
+REGION_TYPE_NAME = "Keyplan Area"   # filled region type to use; user picks if missing
 # ---------------------------------------------------------------------------
 
 W         = REGION_WIDTH_IN / 12.0    # Revit internal units are feet
@@ -227,25 +228,30 @@ if not plan.to_create and not delete_ids:
 # ---------------------------------------------------------------------------
 # 5. Resolve element types
 # ---------------------------------------------------------------------------
-solid_pattern_id = None
-for fpe in DB.FilteredElementCollector(doc).OfClass(DB.FillPatternElement):
-    if fpe.GetFillPattern().IsSolidFill:
-        solid_pattern_id = fpe.Id
-        break
-
-region_types = list(DB.FilteredElementCollector(doc).OfClass(DB.FilledRegionType))
 region_type = None
-for rt in region_types:
-    pat = doc.GetElement(rt.ForegroundPatternId)
-    if pat is not None and pat.GetFillPattern().IsSolidFill:
-        region_type = rt
-        break
+region_type_picked = False   # True when the user chose the type in a prompt
+if plan.to_create:
+    region_types = list(DB.FilteredElementCollector(doc).OfClass(DB.FilledRegionType))
+    if not region_types:
+        forms.alert("This family has no filled region types.", exitscript=True)
+    type_names = [element_name(rt) for rt in region_types]
 
-if plan.to_create and region_type is None and (
-        solid_pattern_id is None or not region_types):
-    forms.alert("No solid filled region type exists and one could not be "
-                "made (no filled region type or solid fill pattern to start "
-                "from).", exitscript=True)
+    # Default: the "Keyplan Area" type, used as-is (its fill is not changed).
+    idx = kpu.find_name(type_names, REGION_TYPE_NAME)
+    if idx is not None:
+        region_type = region_types[idx]
+    else:
+        by_name = dict(zip(type_names, region_types))
+        choice = forms.ask_for_one_item(
+            sorted(by_name.keys(), key=lambda n: n.upper()),
+            prompt="No filled region type named \"{0}\" was found. "
+                   "Which type should the area regions use?"
+                   .format(REGION_TYPE_NAME),
+            title="Filled region type")
+        if choice is None:
+            script.exit()
+        region_type = by_name[choice]
+        region_type_picked = True
 
 delete_set = set(delete_ids)
 text_type_id = None
@@ -308,20 +314,6 @@ def rect_loop(slot):
     return loop
 
 
-def make_solid_region_type():
-    """Duplicate any filled region type and give it a solid foreground."""
-    base = region_types[0]
-    name = SOLID_TYPE_NAME
-    existing = set(element_name(rt) for rt in region_types)
-    n = 2
-    while name in existing:
-        name = "{0} {1}".format(SOLID_TYPE_NAME, n)
-        n += 1
-    new_type = doc.GetElement(base.Duplicate(name).Id)
-    new_type.ForegroundPatternId = solid_pattern_id
-    return new_type
-
-
 # ---------------------------------------------------------------------------
 # 7. Create, bind and label (one transaction = one Ctrl+Z)
 # ---------------------------------------------------------------------------
@@ -333,9 +325,6 @@ t.Start()
 try:
     if delete_ids:
         doc.Delete(List[DB.ElementId](delete_ids))
-
-    if plan.to_create and region_type is None:
-        region_type = make_solid_region_type()
 
     for name, slot in zip(plan.to_create, slots):
         # Sub-transaction: a failure part-way through one area (e.g. region
@@ -374,6 +363,11 @@ except Exception as ex:
 output.print_md("## Key Plan Area Regions")
 output.print_md("**Created:** {0} | **Skipped (already bound):** {1} | "
                 "**Failed:** {2}".format(len(created), len(plan.done), len(failed)))
+if region_type is not None:
+    output.print_md("**Filled region type:** {0}{1}".format(
+        element_name(region_type),
+        " (picked by user; \"{0}\" not found)".format(REGION_TYPE_NAME)
+        if region_type_picked else ""))
 
 if created:
     output.print_table([[n, l] for n, l in created],

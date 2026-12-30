@@ -9,7 +9,7 @@ project. Drawing a filled region for every area and binding its visibility by
 hand is slow when a project has dozens of areas. This button does it in one
 click:
 
-- one **2 9/16" × 1/4" solid filled region** per area parameter
+- one **2 9/16" × 1/4" filled region** of the **Keyplan Area** type per area parameter
 - each region's **Visible** property bound to exactly one parameter (1:1)
 - a **text note** with the area name centered in each region (always visible)
 
@@ -31,11 +31,14 @@ actual key plan areas.
 4. **Delete prompt** (only if needed): if the active view contains filled
    regions that are not bound to any parameter, a Yes/No dialog asks whether to
    delete them (and any text notes sitting inside them).
-5. **Text type prompt** (only if needed): if existing text notes use more than
+5. **Filled region type prompt** (only if needed): if the family has no filled
+   region type named **Keyplan Area**, pick which of its filled region types
+   the regions use. Cancel stops with no changes.
+6. **Text type prompt** (only if needed): if existing text notes use more than
    one type, pick which one the labels use.
-6. The regions are created in a block to the **left** of the existing view
+7. The regions are created in a block to the **left** of the existing view
    content, and a report is printed.
-7. A single **Ctrl+Z** undoes everything.
+8. A single **Ctrl+Z** undoes everything.
 
 Re-running is safe: parameters that already have a bound region are skipped,
 so only newly added parameters get regions.
@@ -66,7 +69,7 @@ and 2 stray unbound regions.
 | `CLEARANCE_IN` | `0.5` | Space between the block and existing content |
 | `ROWS_PER_COLUMN` | `14` | Rows before wrapping to the next column |
 | `PREFIXES` | `AREA, SECTOR, ZONE, KP, KEY PLAN` | Words stripped from labels and used to pre-check rows |
-| `SOLID_TYPE_NAME` | `Key Plan Solid` | Name for a new solid type, only if none exists |
+| `REGION_TYPE_NAME` | `Keyplan Area` | Filled region type to use; the user picks one if it is missing |
 
 Inches are converted to feet (`/ 12`) because the Revit API works in feet.
 Family views are drawn at full size (1:1), so these are the printed sizes for
@@ -158,9 +161,14 @@ a building outline hatch). Choosing **No** keeps them, and they are treated as
 existing content for placement.
 
 ### 5. Element types
-- **Filled region type**: the first `FilledRegionType` whose foreground pattern
-  is solid fill. If there is none, the script duplicates an existing type as
-  `Key Plan Solid` and sets its foreground to the `<Solid fill>` pattern.
+- **Filled region type**: the `FilledRegionType` named `REGION_TYPE_NAME`
+  (**Keyplan Area**), found with `find_name()`. The match ignores case and
+  leading/trailing spaces. The type is used as it is; its fill pattern and
+  color are not changed.
+  - Not found: `forms.ask_for_one_item` lists the family's filled region types
+    (sorted by name) and the user picks one. Cancel stops with no changes.
+  - No filled region types at all: alert and stop.
+  - The report names the type used and notes when the user picked it.
 - **Text type**: `rank_by_frequency` over the type IDs of the existing text
   notes.
   - One type: use it.
@@ -264,11 +272,14 @@ Build a scratch family:
 3. Three filled regions bound to three `AREA` parameters.
 4. Two unbound filled regions, one with a text note inside it.
 5. Text notes in two different types.
+6. A filled region type named `Keyplan Area`.
 
 Then check:
 
 - [ ] The checklist pre-checks only the prefixed names and shows the right labels.
 - [ ] The delete prompt reports 2 regions and 1 label. Yes deletes them; No keeps them.
+- [ ] With `Keyplan Area` present: no type prompt, the new regions use it, and the report names it.
+- [ ] After renaming `Keyplan Area`: the type picker appears, the chosen type is used, and Cancel makes no changes.
 - [ ] The text type prompt appears and the chosen type is used.
 - [ ] New regions appear left of the box, top-aligned, in natural order, 2 9/16" × 1/4".
 - [ ] Each new region's Visible has the right parameter (the "=" button in Properties).

@@ -182,8 +182,21 @@ def plan_regions(selected_names, region_bindings):
 
 
 # ---------------------------------------------------------------------------
-# Text type choice
+# Element type choice
 # ---------------------------------------------------------------------------
+
+def find_name(names, target):
+    """Index of the first name matching ``target``, or None.
+
+    Matching ignores case and leading/trailing spaces, so "keyplan area "
+    matches "Keyplan Area".  Used to find the default filled region type.
+    """
+    wanted = target.strip().upper()
+    for i, name in enumerate(names):
+        if name.strip().upper() == wanted:
+            return i
+    return None
+
 
 def rank_by_frequency(items):
     """Return distinct items, most frequent first (ties keep first-seen order).
