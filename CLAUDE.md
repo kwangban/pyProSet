@@ -210,6 +210,31 @@ TEXT_OVERHANG_PAPER_INCHES = 0.0625  # 1/16" gap from tick mark to text edge on 
 No `lib/` utilities are used — all logic is Revit-API-specific and lives in `script.py`.
 See `docs/QuickDimsSpacing_design.md` for the full design rationale.
 
+## create_area_regions — key plan filled regions
+
+`create_area_regions` (key_plan panel) works in the **family editor** (guard:
+`doc.IsFamilyDocument` must be True; active view must not be 3D or a schedule).
+Pure logic lives in `lib/key_plan_utils.py`, tested by `tests/test_key_plan_utils.py`.
+
+- **Yes/No detection**: `fp.Definition.GetDataType() == DB.SpecTypeId.Boolean.YesNo`.
+  Supported range is Revit 2022–2027, so no `ParameterType` fallback is needed.
+- **1:1 rule**: a region's binding is read with
+  `fm.GetAssociatedFamilyParameter(fr.get_Parameter(BuiltInParameter.IS_VISIBLE_PARAM))`.
+  Parameters already bound to a region are skipped. Unbound regions in the active
+  view are deleted **only after a Yes/No prompt** (keep this prompt).
+- **Binding**: `fm.AssociateElementParameterToFamilyParameter(vis_param, family_param)`.
+- **Labels**: `derive_label()` strips a leading `PREFIXES` word plus separators.
+  Text notes are never bound to a parameter (they always show).
+- **Placement**: view-plane coordinates (u = `RightDirection`, v = `UpDirection`).
+  The block of regions sits `CLEARANCE` left of the union of element bounding
+  boxes, skipping `ReferencePlane` / `DatumPlane` / `SketchPlane`.
+- **Transactions**: one `Transaction` overall plus a `SubTransaction` per area,
+  so a failed area rolls back cleanly without losing the others.
+- Do not use `ElementId.IntegerValue` (removed in newer Revit versions). Use
+  `ElementId` objects directly as keys.
+
+See `docs/KeyPlanAreaRegions_design.md`.
+
 ## Formula type mismatch
 Revit's formula engine enforces dimensional consistency. If the source parameter is
 dimensionless (`NUMBER`) and the target is `MASS` in the shared param file, Revit

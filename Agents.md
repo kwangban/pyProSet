@@ -16,17 +16,25 @@ pyProSet/
 │   │   │   └── script.py          Family editor: CSV-driven import into a single open .rfa
 │   │   └── stamp_view_families.pushbutton/
 │   │       └── script.py          Project: bulk-stamps all loadable families in the active view
-│   └── dim_tools.panel/
-│       └── quick_dims_spacing.pushbutton/
-│           └── script.py          Project: evenly space selected dims; shift text L/R
+│   ├── dim_tools.panel/
+│   │   └── quick_dims_spacing.pushbutton/
+│   │       └── script.py          Project: evenly space selected dims; shift text L/R
+│   └── key_plan.panel/
+│       ├── Types.pushbutton/
+│       │   └── script.py          Placeholder
+│       └── create_area_regions.pushbutton/
+│           └── script.py          Family editor: one bound, labelled filled region per area param
 ├── lib/
-│   └── shared_param_utils.py      Stub-aware shared param parser, CSV reader, make_formula()
+│   ├── shared_param_utils.py      Stub-aware shared param parser, CSV reader, make_formula()
+│   └── key_plan_utils.py          Labels, natural sort, region reconciliation, layout math
 ├── tests/
-│   └── test_shared_param_utils.py 56-test pytest suite — runs in CPython, no Revit needed
+│   ├── test_shared_param_utils.py Shared-param pytest suite — runs in CPython, no Revit needed
+│   └── test_key_plan_utils.py     Key plan pytest suite — runs in CPython, no Revit needed
 ├── sample_params/
 │   └── CP_Parameters.csv          Starter CSV with 17 default CP_* parameters
 ├── docs/
 │   ├── AddStratusParams_design.md  Design doc: CSV workflow, SP file resolution, formulas
+│   ├── KeyPlanAreaRegions_design.md Design doc: area regions, binding, placement, labels
 │   ├── QuickDimsSpacing_design.md  Design doc: spacing math, stacking direction, limits
 │   └── StampViewFamilies_design.md Design doc: bulk-stamp workflow, batch mode, reload
 ├── CLAUDE.md                      Rules for Claude Code agents
@@ -183,6 +191,7 @@ Omitting this re-set produces the misleading Revit error "Shared parameter creat
 | `add_stratus_params` | Family editor (single `.rfa`) | `doc.IsFamilyDocument` must be **True** |
 | `stamp_view_families` | Project (`.rvt`) | `doc.IsFamilyDocument` must be **False** |
 | `quick_dims_spacing` | Project view | `doc.IsFamilyDocument` must be **False** |
+| `create_area_regions` | Family editor, 2D active view | `doc.IsFamilyDocument` must be **True** |
 
 `stamp_view_families` uses `EditFamily` / `LoadFamily` to open each family doc, apply the
 same CSV parameter + formula logic, and reload. Key differences from `add_stratus_params`:

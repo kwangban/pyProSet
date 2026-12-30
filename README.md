@@ -120,13 +120,38 @@ API details, the two-transaction pattern, SP file resolution, and formula logic.
 
 ---
 
-### Phase 2 — Key Plan Tools
+### Phase 2 — Key Plan Tools *(in progress)*
 
 Tools for standardizing key plan families and type naming.
 
 **Goals:**
 - `Types` button: interactive type management for key plan families
 - Validation: flag families that don't meet naming conventions
+
+### Button: `create_area_regions` (family editor)
+
+> Open the key plan `.rfa`, activate the 2D view to draw in, then click.
+> Every Yes/No instance parameter (`AREA A`, `AREA B`, …) gets its own
+> 2 9/16" × 1/4" solid filled region, with its visibility bound to that
+> parameter and the area name centered in it.
+
+1. A checklist lists every Yes/No instance parameter as `parameter → label`
+   (e.g. `AREA A.1 → A.1`). Names starting with `AREA`, `SECTOR`, `ZONE`, `KP`
+   or `KEY PLAN` start checked. Others are listed unchecked so oddly named
+   areas aren't missed.
+2. Parameters that already have a bound filled region are skipped (1:1 rule),
+   so reruns only add regions for new parameters.
+3. Unbound filled regions in the view, and labels inside them, are deleted
+   after a Yes/No confirmation.
+4. New regions are placed in columns to the **left** of the existing view
+   content, in natural-sort order (A … Z, AA … and A.1, A.2 … A.10).
+5. Labels use the existing text notes' type (the user picks if there are
+   several) and always show (not bound to a parameter).
+6. One transaction, so one **Ctrl+Z** undoes everything. A report lists
+   created, skipped, deleted and failed items.
+
+See [`docs/KeyPlanAreaRegions_design.md`](docs/KeyPlanAreaRegions_design.md)
+for the algorithm, configuration constants, limitations and a manual test checklist.
 
 ---
 
@@ -184,16 +209,21 @@ pyProSet/
 │   │   └── quick_dims_spacing.pushbutton/
 │   │       └── script.py            Project: evenly space selected dims; shift text L/R
 │   └── key_plan.panel/
-│       └── Types.pushbutton/
-│           └── script.py
+│       ├── Types.pushbutton/
+│       │   └── script.py
+│       └── create_area_regions.pushbutton/
+│           └── script.py            Family editor: one bound, labelled filled region per area param
 ├── lib/
-│   └── shared_param_utils.py        Stub-aware parser + CSV reader + make_formula()
+│   ├── shared_param_utils.py        Stub-aware parser + CSV reader + make_formula()
+│   └── key_plan_utils.py            Labels, natural sort, region reconciliation, layout math
 ├── tests/
-│   └── test_shared_param_utils.py   56 tests; runs in CPython without Revit
+│   ├── test_shared_param_utils.py   Shared-param tests; runs in CPython without Revit
+│   └── test_key_plan_utils.py       Key plan tests; runs in CPython without Revit
 ├── sample_params/
 │   └── CP_Parameters.csv            Starter CSV with 18 CP_* parameters
 ├── docs/
 │   ├── AddStratusParams_design.md   Design doc: CSV workflow, SP file resolution, formulas
+│   ├── KeyPlanAreaRegions_design.md Design doc: area regions, binding, placement, labels
 │   ├── QuickDimsSpacing_design.md   Design doc: API concepts, spacing math, limitations
 │   └── StampViewFamilies_design.md  Design doc: bulk-stamp workflow, batch mode, reload
 ├── CLAUDE.md                        Rules for Claude Code agents working in this repo
